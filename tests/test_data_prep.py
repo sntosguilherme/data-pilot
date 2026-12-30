@@ -10,6 +10,7 @@ from src.data_prep import (
 
 @pytest.fixture
 def raw_sales():
+    # reúne formatos mistos e uma duplicata para exercitar a limpeza
     return pd.DataFrame([
         [" B ", "01/02/2024", " C1 ", " Moda ", " Recife ", "2", "10,126", " CONCLUÍDO "],
         ["A", "2024/02/01", "C2", "Livros", "Natal", "1", "3.50", "Cancelado"],
@@ -34,6 +35,7 @@ def test_clean_sales_contract(raw_sales):
 
 
 def test_roundtrip_and_raw_file(tmp_path, raw_sales):
+    # verifica a leitura e a gravação com separadores e tipos do contrato
     raw_path = tmp_path / "raw.csv"
     raw_sales.to_csv(raw_path, index=False, encoding="utf-8")
     loaded = load_raw_sales(raw_path)
@@ -48,6 +50,7 @@ def test_roundtrip_and_raw_file(tmp_path, raw_sales):
     assert_frame_equal(prepare_sales_file(raw_path, clean_path), expected)
 
 
+# cobre valores inválidos em cada campo obrigatório
 @pytest.mark.parametrize("column,value", [
     ("order_id", " "), ("customer_id", None), ("city", ""),
     ("category", " "), ("order_date", "31/02/2024"),
