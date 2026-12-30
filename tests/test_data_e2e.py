@@ -14,10 +14,12 @@ CLEAN = ROOT / "data/processed/sales_clean.csv"
 
 
 def test_real_data_pipeline():
+    # compara o arquivo persistido com a limpeza direta dos dados reais
     raw = load_raw_sales(RAW)
     expected = clean_sales(raw)
     actual = load_clean_sales(CLEAN)
 
+    # verifica deduplicação, integridade, faturamento e ordenação
     assert len(raw) == 1550
     assert len(actual) == 1500
     assert_frame_equal(actual, expected)
@@ -34,6 +36,7 @@ def test_real_data_pipeline():
 
 
 def test_clean_csv_text_format():
+    # inspeciona o texto para confirmar separadores e decimais do csv
     with CLEAN.open(encoding="utf-8", newline="") as file:
         header = file.readline().rstrip("\r\n")
         assert header == "order_id;order_date;customer_id;category;city;quantity;unit_price;status;revenue"

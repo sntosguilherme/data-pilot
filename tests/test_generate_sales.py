@@ -28,6 +28,7 @@ def read_sales(path):
 
 
 def test_deterministic_cli(tmp_path):
+    # compara seeds iguais e diferentes com o arquivo bruto versionado
     first, second, other = (tmp_path / name for name in ("first.csv", "second.csv", "other.csv"))
     run_generator(first)
     run_generator(second)
@@ -40,6 +41,7 @@ def test_deterministic_cli(tmp_path):
 def test_generated_data_contract():
     rows = read_sales(CSV)
     assert len(rows) == 1550
+    # confere o perfil dos pedidos e as anomalias de campos
     counts = Counter(row["order_id"].strip() for row in rows)
     assert len(counts) == 1500
     assert sum(count - 1 for count in counts.values()) == 50
@@ -53,6 +55,7 @@ def test_generated_data_contract():
     assert {"." if "." in row["unit_price"] else "," for row in rows} == {".", ","}
     assert any(row["category"] != row["category"].strip() for row in rows)
     assert any(row["order_date"] != row["order_date"].strip() for row in rows)
+    # valida os três formatos de data e a cobertura dos meses
     formats = {r"\d{4}-\d{2}-\d{2}": "%Y-%m-%d", r"\d{2}/\d{2}/\d{4}": "%d/%m/%Y", r"\d{4}/\d{2}/\d{2}": "%Y/%m/%d"}
     seen, months = set(), set()
     for row in rows:
