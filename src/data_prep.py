@@ -16,6 +16,7 @@ CLEAN_COLUMNS = RAW_COLUMNS + ["revenue"]
 
 def load_raw_sales(path):
     """Carrega o CSV bruto preservando seus valores como strings."""
+    # preserva como texto os formatos e as sujeiras do arquivo bruto
     return pd.read_csv(path, sep=",", dtype=str, encoding="utf-8")
 
 
@@ -34,6 +35,7 @@ def clean_sales(df):
     if missing:
         raise ValueError(f"Colunas obrigatórias ausentes: {', '.join(missing)}")
 
+    # remove espaços externos e trata campos vazios como ausentes
     clean = df.loc[:, RAW_COLUMNS].copy()
     for column in RAW_COLUMNS:
         clean[column] = clean[column].map(
@@ -41,6 +43,7 @@ def clean_sales(df):
         )
     clean = clean.mask(clean.eq(""))
 
+    # interpreta cada formato de data explicitamente antes de normalizar o status
     dates = pd.Series(pd.NaT, index=clean.index, dtype="datetime64[ns]")
     date_text = clean["order_date"].astype("string")
     for pattern, date_format in (
@@ -53,6 +56,7 @@ def clean_sales(df):
     clean["order_date"] = dates
     clean["status"] = clean["status"].map(_normalize_status)
 
+    # converte os números e descarta linhas incompletas ou inválidas
     quantity = pd.to_numeric(clean["quantity"], errors="coerce")
     price = pd.to_numeric(clean["unit_price"].astype("string").str.replace(",", ".", regex=False), errors="coerce")
     valid = (
@@ -65,6 +69,7 @@ def clean_sales(df):
     clean = clean.loc[valid].copy()
     clean["quantity"] = quantity.loc[valid].astype("int64")
     clean["unit_price"] = price.loc[valid].astype("float64").round(2)
+    # mantém o primeiro pedido válido e calcula o faturamento antes de ordenar
     clean = clean.drop_duplicates(subset="order_id", keep="first")
     clean["revenue"] = (clean["quantity"] * clean["unit_price"]).round(2).astype("float64")
     return clean.loc[:, CLEAN_COLUMNS].sort_values(["order_date", "order_id"]).reset_index(drop=True)
@@ -74,6 +79,7 @@ def save_clean_sales(df, path):
     """Salva o CSV limpo com separador ponto e vírgula e decimal vírgula."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    # grava os valores no formato compartilhado pelo contrato
     df.to_csv(path, sep=";", decimal=",", index=False, date_format="%Y-%m-%d", encoding="utf-8")
 
 
