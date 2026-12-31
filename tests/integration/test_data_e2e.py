@@ -8,7 +8,7 @@ from pandas.testing import assert_frame_equal, assert_series_equal
 from src.data_prep import clean_sales, load_clean_sales, load_raw_sales
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "data/raw/sales.csv"
 CLEAN = ROOT / "data/processed/sales_clean.csv"
 

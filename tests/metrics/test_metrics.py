@@ -104,7 +104,7 @@ def test_missing_columns_are_rejected(sales, function):
 
 
 def test_real_data_mathematical_consistency():
-    df = load_clean_sales(Path(__file__).resolve().parents[1] / "data/processed/sales_clean.csv")
+    df = load_clean_sales(Path(__file__).resolve().parents[2] / "data/processed/sales_clean.csv")
     completed = df[df.status == "concluido"]
     total = round(float(completed.revenue.sum()), 2)
     assert metrics.total_revenue(df) == total

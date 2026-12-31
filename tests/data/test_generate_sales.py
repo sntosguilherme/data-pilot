@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/generate_sales.py"
 CSV = ROOT / "data/raw/sales.csv"
 COLUMNS = ["order_id", "order_date", "customer_id", "category", "city", "quantity", "unit_price", "status"]
