@@ -86,3 +86,37 @@ def monthly_revenue(df: pd.DataFrame, category: str | None = None) -> list[dict[
 def average_revenue_per_customer(df: pd.DataFrame, category: str | None = None) -> float:
     customers = unique_customers(df, category)
     return round(total_revenue(df, category) / customers, 2) if customers else 0.0
+
+
+def revenue_by_category(df: pd.DataFrame) -> list[dict[str, object]]:
+    completed = _completed(df, None)
+    if completed.empty:
+        return []
+    totals = completed.groupby("category")["revenue"].sum().sort_values(ascending=False, kind="stable")
+    total = float(totals.sum())
+    return [{"category": category, "revenue": round(float(value), 2),
+             "share_pct": round(float(value) / total * 100, 2) if total else 0.0}
+            for category, value in totals.items()]
+
+
+def top_cities_by_revenue(df: pd.DataFrame, category: str | None = None, limit: int = 5) -> list[dict[str, object]]:
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+        raise ValueError("O limite deve ser um inteiro maior ou igual a 1")
+    completed = _completed(df, category)
+    if "city" not in completed.columns:
+        raise ValueError("Coluna obrigatória ausente: city")
+    if completed.empty:
+        return []
+    grouped = completed.groupby("city", as_index=False).agg(revenue=("revenue", "sum"), orders=("city", "size"))
+    grouped = grouped.sort_values(["revenue", "city"], ascending=[False, True]).head(limit)
+    return [{"city": row.city, "revenue": round(float(row.revenue), 2), "orders": int(row.orders)}
+            for row in grouped.itertuples(index=False)]
+
+
+def order_status_breakdown(df: pd.DataFrame, category: str | None = None) -> list[dict[str, object]]:
+    selected = filter_by_category(df, category)
+    if selected.empty:
+        return []
+    counts = selected["status"].value_counts()
+    return [{"status": status, "orders": int(counts[status]), "share_pct": round(int(counts[status]) / len(selected) * 100, 2)}
+            for status in ("concluido", "cancelado", "pendente") if status in counts]

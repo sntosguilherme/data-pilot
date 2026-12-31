@@ -53,9 +53,9 @@ def test_dataset_fallback(tmp_path):
 
 def test_figures():
     figure = build_monthly_revenue_figure([{"month": "2025-01", "revenue": 1234.56}], "Moda")
-    assert list(figure.data[0].x) == ["2025-01"]
+    assert list(figure.data[0].x) == ["Jan/25"]
     assert list(figure.data[0].y) == [1234.56]
-    assert list(figure.data[0].customdata) == ["R$ 1.234,56"]
+    assert figure.data[0].customdata[0][0] == "R$ 1.234,56"
     assert "Moda" in figure.layout.title.text
     assert figure.layout.separators == ",."
     # confere a mensagem amigável para uma série vazia
@@ -69,3 +69,45 @@ def test_dataset_default_paths_work_outside_project(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     result = ensure_clean_dataset()
     assert_frame_equal(result, load_clean_sales(ROOT / "data/processed/sales_clean.csv"))
+
+
+def test_new_figures_and_variation():
+    from src.dashboard import build_category_revenue_figure, build_top_cities_figure, build_status_breakdown_figure
+
+    monthly = build_monthly_revenue_figure([
+        {"month": "2025-01", "revenue": 100.0}, {"month": "2025-02", "revenue": 150.0},
+    ])
+    assert list(monthly.data[0].x) == ["Jan/25", "Fev/25"]
+    assert list(monthly.data[0].marker.color) == ["#38bdf8", "#10b981"]
+    assert monthly.data[0].customdata[1][1] == "+50,00%"
+    assert monthly.layout.shapes[0].line.dash == "dash"
+    categories = build_category_revenue_figure([{"category": "Moda", "revenue": 100.0, "share_pct": 100.0}], "Moda")
+    assert categories.data[0].marker.color[0] == "#10b981"
+    assert categories.data[0].textposition == "outside"
+    assert categories.data[0].textangle == 0 and categories.data[0].cliponaxis is False
+    assert categories.layout.margin.r >= 70
+    cities = build_top_cities_figure([{"city": "Recife", "revenue": 100.0, "orders": 2}])
+    assert cities.data[0].customdata[0][1] == 2
+    assert cities.data[0].text[0] == "R$ 100,00"
+    assert cities.data[0].textposition == "outside"
+    assert cities.data[0].textangle == 0 and cities.data[0].cliponaxis is False
+    assert cities.layout.margin.r >= 90
+    status = build_status_breakdown_figure([
+        {"status": "pendente", "orders": 250, "share_pct": 16.7},
+        {"status": "cancelado", "orders": 83, "share_pct": 5.5},
+        {"status": "concluido", "orders": 1167, "share_pct": 77.8},
+    ])
+    bar = status.data[0]
+    assert bar.type == "bar" and bar.orientation == "h"
+    assert list(bar.y) == ["Concluídos", "Pendentes", "Cancelados"]
+    assert list(bar.x) == [1167, 250, 83]
+    assert list(bar.marker.color) == ["#10b981", "#f59e0b", "#ef4444"]
+    assert bar.text[0] == "1.167 (77,8%)"
+    assert list(bar.customdata[0]) == ["1.167", "77,8%"]
+    assert bar.textposition == "outside" and bar.textangle == 0 and bar.cliponaxis is False
+    assert status.layout.margin.r >= 120 and status.layout.showlegend is False
+    assert status.layout.yaxis.autorange == "reversed"
+    assert status.layout.xaxis.title.text == "Quantidade de pedidos"
+    assert "Nenhum pedido" in build_status_breakdown_figure([]).layout.annotations[0].text
+    for figure in (monthly, categories, cities, status):
+        assert figure.layout.paper_bgcolor == "rgba(0,0,0,0)"

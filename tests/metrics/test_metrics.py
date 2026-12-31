@@ -114,3 +114,27 @@ def test_real_data_mathematical_consistency():
     assert metrics.average_revenue_per_customer(df) == round(total / completed.customer_id.nunique(), 2)
     assert metrics.cancellation_rate(df) == round((df.status == "cancelado").sum() / len(df) * 100, 2)
     assert round(sum(item["revenue"] for item in metrics.monthly_revenue(df)), 2) == total
+
+
+def test_breakdowns_and_city_ranking(sales):
+    df = sales.copy()
+    df["city"] = ["Recife", "Natal", "Recife", "Natal", "Recife"]
+    assert metrics.revenue_by_category(df) == [
+        {"category": "Eletrônicos", "revenue": 150.0, "share_pct": 83.33},
+        {"category": "Moda", "revenue": 30.0, "share_pct": 16.67},
+    ]
+    assert metrics.top_cities_by_revenue(df) == [
+        {"city": "Recife", "revenue": 130.0, "orders": 2},
+        {"city": "Natal", "revenue": 50.0, "orders": 1},
+    ]
+    assert metrics.top_cities_by_revenue(df, "eletronicos", 1) == [{"city": "Recife", "revenue": 100.0, "orders": 1}]
+    assert metrics.order_status_breakdown(df, "moda") == [
+        {"status": "concluido", "orders": 1, "share_pct": 33.33},
+        {"status": "cancelado", "orders": 1, "share_pct": 33.33},
+        {"status": "pendente", "orders": 1, "share_pct": 33.33},
+    ]
+    assert metrics.revenue_by_category(df.iloc[0:0]) == []
+    assert metrics.top_cities_by_revenue(df, "inexistente") == []
+    assert metrics.order_status_breakdown(df, "inexistente") == []
+    with pytest.raises(ValueError):
+        metrics.top_cities_by_revenue(df, limit=0)

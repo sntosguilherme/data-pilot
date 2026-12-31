@@ -80,3 +80,14 @@ def test_chat_executes_real_metrics(sales):
     tool_messages = [message for message in messages_seen[1] if message["role"] == "tool"]
     assert [message["tool_call_id"] for message in tool_messages] == ["call_1", "call_2"]
     assert [json.loads(message["content"]) for message in tool_messages] == [call["result"] for call in result.tool_calls]
+
+
+def test_real_ranking_tools(sales):
+    categories = execute_tool("get_revenue_by_category", {}, sales)
+    assert categories["series"] == metrics.revenue_by_category(sales)
+    cities = execute_tool("get_top_cities", {"category": "eletronicos", "limit": 3}, sales)
+    assert cities["category"] == "Eletrônicos"
+    assert cities["series"] == metrics.top_cities_by_revenue(sales, "Eletrônicos", 3)
+    assert "error" in execute_tool("get_top_cities", {"limit": 0}, sales)
+    assert "error" in execute_tool("get_top_cities", {"limit": True}, sales)
+    assert "error" in execute_tool("get_revenue_by_category", {"category": "Moda"}, sales)

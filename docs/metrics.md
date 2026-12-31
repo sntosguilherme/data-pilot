@@ -27,3 +27,7 @@ receita_por_cliente = average_revenue_per_customer(vendas, "  eletronicos ")
 cancelamento_percentual = cancellation_rate(vendas)
 serie_mensal = monthly_revenue(vendas, "Moda")
 ```
+
+## Séries para gráficos
+
+`revenue_by_category(df)` compara a receita concluída e a participação de cada categoria. `top_cities_by_revenue(df, category=None, limit=5)` ordena cidades pela receita concluída e inclui o número de pedidos; empates seguem a ordem alfabética e o limite deve ser positivo. `order_status_breakdown(df, category=None)` apresenta contagens e percentuais dos status de todos os pedidos do recorte. Séries sem dados retornam lista vazia.

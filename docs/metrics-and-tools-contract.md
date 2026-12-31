@@ -28,9 +28,17 @@ Todas as funções abaixo aceitam `df: pd.DataFrame` e `category: str | None = N
 | `monthly_revenue(df, category=None) -> list[dict[str, object]]` | Lista de `{"month": "YYYY-MM", "revenue": float}`, ordenada por mês crescente, somando o faturamento dos concluídos em cada mês presente; `[]` se não houver concluídos. Não cria meses sem pedidos concluídos. |
 | `average_revenue_per_customer(df, category=None) -> float` | `total_revenue / unique_customers` para concluídos; `0.0` se não houver clientes únicos. |
 
+### Séries adicionais para o painel e o chat
+
+- `revenue_by_category(df)` soma a receita concluída por categoria e retorna `category`, `revenue` e `share_pct`, ordenados por receita decrescente; não recebe filtro de categoria, pois apresenta a comparação completa
+- `top_cities_by_revenue(df, category=None, limit=5)` retorna `city`, `revenue` e `orders` concluídos, por receita decrescente e cidade crescente em empates; `limit` deve ser inteiro positivo e a coluna `city` é obrigatória
+- `order_status_breakdown(df, category=None)` considera todos os pedidos do recorte e retorna `status`, `orders` e `share_pct` na ordem concluído, cancelado e pendente, apenas para status presentes
+
+As três séries retornam `[]` quando não há linhas elegíveis. Receitas e percentuais usam duas casas; se a receita total for zero, a participação por categoria é zero.
+
 ## `src/tools.py`
 
-Não usar framework de agentes. `TOOLS: list[dict[str, object]]` contém definições no formato OpenAI tools: cada item tem `type: "function"` e `function` com `name`, `description` e `parameters`. O schema de parâmetros de cada ferramenta é um objeto com propriedade opcional `category` de tipo `string`, `required: []` e `additionalProperties: false`.
+Não usar framework de agentes. `TOOLS: list[dict[str, object]]` contém definições no formato OpenAI tools: cada item tem `type: "function"` e `function` com `name`, `description` e `parameters`. Os schemas são objetos com `required: []` e `additionalProperties: false`. As métricas por recorte aceitam `category` opcional de tipo `string`; `get_top_cities` também aceita `limit` inteiro opcional, mínimo 1 e padrão 5. `get_revenue_by_category` não aceita parâmetros, pois sempre compara todas as categorias.
 
 | Nome da ferramenta | Função de `src.metrics` | `unit` | Campo do resultado |
 | --- | --- | --- | --- |
@@ -41,6 +49,8 @@ Não usar framework de agentes. `TOOLS: list[dict[str, object]]` contém defini�
 | `get_cancellation_rate` | `cancellation_rate` | `%` | `value` |
 | `get_monthly_revenue` | `monthly_revenue` | `BRL` | `series` |
 | `get_average_revenue_per_customer` | `average_revenue_per_customer` | `BRL/cliente` | `value` |
+| `get_revenue_by_category` | `revenue_by_category` | `BRL` | `series` |
+| `get_top_cities` | `top_cities_by_revenue` | `BRL` | `series` |
 
 ### Execução
 
@@ -54,14 +64,14 @@ def execute_tool(
 ) -> dict[str, object]: ...
 ```
 
-`metric_registry` permite injetar funções em testes isolados: aceita como chaves os nomes das funções na coluna `Função de src.metrics` da tabela e também `"resolve_category"` e `"list_categories"`. As métricas aceitam `(df, category=...)`; os helpers seguem as assinaturas da seção de categorias. Para cada função ou helper necessário à execução, usa-se a implementação injetada quando a chave estiver presente; somente as funções ou helpers ausentes no registro são resolvidos por importação tardia de `src.metrics`. Se `metric_registry` for `None`, todas as funções e helpers necessários são obtidos por importação tardia. Com todas as dependências necessárias injetadas, não se importa `src.metrics`, permitindo testes em worktree onde esse módulo ainda não exista.
+`metric_registry` permite injetar funções em testes isolados: aceita como chaves os nomes das funções na coluna `Função de src.metrics` da tabela e também `"resolve_category"` e `"list_categories"`. As métricas por recorte aceitam `(df, category=...)`; `revenue_by_category` recebe apenas `df`, e `top_cities_by_revenue` também aceita `limit`. Os helpers seguem as assinaturas da seção de categorias. Para cada função ou helper necessário à execução, usa-se a implementação injetada quando a chave estiver presente; somente as funções ou helpers ausentes no registro são resolvidos por importação tardia de `src.metrics`. Se `metric_registry` for `None`, todas as funções e helpers necessários são obtidos por importação tardia. Com todas as dependências necessárias injetadas, não se importa `src.metrics`, permitindo testes em worktree onde esse módulo ainda não exista.
 
 A execução segue estas regras:
 
 1. Se `name` não estiver na tabela, retorna `{"error": ...}` com mensagem em português que lista os nomes válidos, sem executar métrica.
-2. `arguments=None` equivale a `{}`. Para string, interpretar JSON com segurança; JSON inválido retorna `{"error": ...}`. Um valor decodificado que não seja objeto, propriedades extras ou `category` presente que não seja string também retornam `{"error": ...}` em português, sem executar métrica.
+2. `arguments=None` equivale a `{}`. Para string, interpretar JSON com segurança; JSON inválido retorna `{"error": ...}`. Um valor decodificado que não seja objeto, propriedades extras, `limit` inválido ou `category` presente que não seja string também retornam `{"error": ...}` em português, sem executar métrica.
 3. Uma categoria ausente, vazia ou só com espaços equivale a `None`. Para categoria não vazia, usar `resolve_category`; se não houver correspondência, retornar `{"error": ..., "available_categories": [...]}`, com a lista obtida por `list_categories`, sem executar métrica.
-4. Executar a função mapeada com o DataFrame e a categoria canônica ou `None`. Retornar um objeto serializável em JSON com `tool` igual a `name`, `category` canônica ou `None`, `unit` conforme a tabela e o campo `value` ou `series` correspondente. Exemplo: `{"tool": "get_total_orders", "category": "Eletrônicos", "unit": "pedidos", "value": 12}`.
+4. Executar a função mapeada conforme sua assinatura: `revenue_by_category` recebe apenas o DataFrame; `top_cities_by_revenue` recebe o DataFrame, a categoria canônica ou `None` e o limite; as demais recebem o DataFrame e a categoria canônica ou `None`. Retornar um objeto serializável em JSON com `tool` igual a `name`, `category` canônica ou `None`, `unit` conforme a tabela e o campo `value` ou `series` correspondente. Exemplo: `{"tool": "get_total_orders", "category": "Eletrônicos", "unit": "pedidos", "value": 12}`.
 
 ## `src/chat.py`
 
