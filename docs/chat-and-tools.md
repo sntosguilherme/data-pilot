@@ -1,6 +1,6 @@
 # Chat e ferramentas de vendas
 
-O Python calcula as métricas a partir dos dados limpos; a IA apenas explica os resultados em português e não deve inventar números. O chat usa diretamente o SDK OpenAI conectado ao OpenRouter, sem framework de agentes. As métricas consideram pedidos concluídos, exceto a taxa de cancelamento, que usa todos os pedidos do recorte. Todas aceitam filtro opcional por categoria.
+O Python calcula as métricas a partir dos dados limpos; a IA apenas explica os resultados em português e não deve inventar números. O chat usa diretamente o SDK OpenAI conectado ao OpenRouter, sem framework de agentes. As métricas consideram pedidos concluídos, exceto a taxa de cancelamento, que usa todos os pedidos do recorte. As ferramentas por recorte aceitam filtro opcional por categoria; o ranking de categorias compara todas elas.
 
 | Ferramenta | Resultado |
 | --- | --- |
@@ -24,3 +24,7 @@ OPENROUTER_MODEL=openrouter/free
 O modelo padrão é `openrouter/free`. A aplicação envia a pergunta, o histórico e os schemas das ferramentas ao modelo. Quando ele solicita `tool_calls`, o Python valida os argumentos, executa as métricas e devolve os resultados como mensagens de ferramenta. O ciclo continua até a resposta final, limitado por `max_tool_rounds`. Cada chamada executada fica disponível em `ChatResult.tool_calls`.
 
 A chave ausente, limites de requisição, falhas de conexão, timeout, resposta vazia e excesso de rodadas geram mensagens amigáveis em `ChatResult.error`. Modelos gratuitos podem estar indisponíveis ou não suportar ferramentas; nesses casos, tente novamente ou configure outro modelo compatível. Os testes usam cliente e métricas falsos, sem acesso à rede.
+
+## Rankings compartilhados
+
+`get_revenue_by_category` retorna a receita e participação de todas as categorias. `get_top_cities` aceita `category` opcional e `limit` inteiro positivo opcional (padrão 5), retornando receita e quantidade de pedidos por cidade. As séries usam as mesmas funções que alimentam os gráficos do painel.

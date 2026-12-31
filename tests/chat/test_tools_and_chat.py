@@ -31,15 +31,18 @@ def registry():
 
 # verifica os schemas e a distinção entre médias por pedido e por cliente
 def test_schemas():
-    assert len(TOOLS) == 7
-    assert {tool["function"]["name"] for tool in TOOLS} == set(SPECS)
+    assert len(TOOLS) == 9
+    assert {tool["function"]["name"] for tool in TOOLS} == set(SPECS) | {"get_revenue_by_category", "get_top_cities"}
     for tool in TOOLS:
         assert tool["type"] == "function"
         function = tool["function"]
         assert function["description"] and "categoria" in function["description"]
         parameters = function["parameters"]
         assert parameters["type"] == "object"
-        assert parameters["properties"]["category"]["type"] == "string"
+        if function["name"] != "get_revenue_by_category":
+            assert parameters["properties"]["category"]["type"] == "string"
+        if function["name"] == "get_top_cities":
+            assert parameters["properties"]["limit"] == {"type": "integer", "minimum": 1, "default": 5}
         assert parameters["required"] == [] and parameters["additionalProperties"] is False
     descriptions = {x["function"]["name"]: x["function"]["description"] for x in TOOLS}
     assert "por pedido" in descriptions["get_average_ticket"]
