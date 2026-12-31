@@ -4,8 +4,13 @@
 import argparse
 import json
 from pathlib import Path
+import sys
 import time
 from types import SimpleNamespace
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from src import metrics
 from src.chat import answer_question, load_openrouter_config
@@ -13,7 +18,7 @@ from src.data_prep import load_clean_sales
 from src.tools import execute_tool
 
 
-DATA_PATH = Path("data/processed/sales_clean.csv")
+DATA_PATH = PROJECT_ROOT / "data/processed/sales_clean.csv"
 
 # mantém perguntas e expectativas explícitas para verificar também a escolha do modelo
 VALIDATION_CASES = [

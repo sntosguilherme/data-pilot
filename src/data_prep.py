@@ -7,6 +7,10 @@ import unicodedata
 import numpy as np
 import pandas as pd
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_RAW_PATH = PROJECT_ROOT / "data/raw/sales.csv"
+DEFAULT_CLEAN_PATH = PROJECT_ROOT / "data/processed/sales_clean.csv"
+
 RAW_COLUMNS = [
     "order_id", "order_date", "customer_id", "category", "city",
     "quantity", "unit_price", "status",
@@ -100,8 +104,8 @@ def prepare_sales_file(raw_path, clean_path):
 
 def main():
     parser = argparse.ArgumentParser(description="Prepara os dados de vendas.")
-    parser.add_argument("--input", default="data/raw/sales.csv", help="CSV bruto")
-    parser.add_argument("--output", default="data/processed/sales_clean.csv", help="CSV limpo")
+    parser.add_argument("--input", default=DEFAULT_RAW_PATH, help="CSV bruto")
+    parser.add_argument("--output", default=DEFAULT_CLEAN_PATH, help="CSV limpo")
     args = parser.parse_args()
     prepare_sales_file(args.input, args.output)
 

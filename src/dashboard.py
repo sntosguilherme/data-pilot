@@ -8,6 +8,10 @@ import plotly.graph_objects as go
 from src import metrics
 from src.data_prep import load_clean_sales, prepare_sales_file
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_RAW_PATH = PROJECT_ROOT / "data/raw/sales.csv"
+DEFAULT_CLEAN_PATH = PROJECT_ROOT / "data/processed/sales_clean.csv"
+
 ALL_CATEGORIES_LABEL = "Todas as categorias"
 
 
@@ -24,7 +28,7 @@ def format_percent_ptbr(value: float) -> str:
     return f"{value:.2f}".replace(".", ",") + "%"
 
 
-def ensure_clean_dataset(raw_path="data/raw/sales.csv", clean_path="data/processed/sales_clean.csv") -> pd.DataFrame:
+def ensure_clean_dataset(raw_path=DEFAULT_RAW_PATH, clean_path=DEFAULT_CLEAN_PATH) -> pd.DataFrame:
     raw_path, clean_path = Path(raw_path), Path(clean_path)
     # prepara o arquivo limpo somente quando ele ainda não existe
     if not clean_path.exists():
