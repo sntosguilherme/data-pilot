@@ -86,3 +86,20 @@ def test_offline_fails_on_direct_divergence(sales, monkeypatch):
     case = validation.VALIDATION_CASES[0]
     monkeypatch.setattr(validation, "execute_tool", lambda *args, **kwargs: {"value": -1})
     assert validation.run_offline_case(case, sales)["status"] == "FALHOU"
+
+
+def test_offline_script_runs_outside_project(tmp_path):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    project_root = Path(__file__).resolve().parents[2]
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    result = subprocess.run(
+        [sys.executable, str(project_root / "scripts/validate_chat.py"), "--offline"],
+        cwd=tmp_path, env=env, capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.count("OK ") == 8

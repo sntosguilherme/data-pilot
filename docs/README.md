@@ -21,3 +21,21 @@ O gerador cria `data/raw/sales.csv` e a preparação grava `data/processed/sales
 - [Chat e ferramentas](chat-and-tools.md): ferramentas e integração com o OpenRouter.
 
 Para o arquivo `data/processed/sales_clean.csv` atual, os valores de referência são: faturamento de R$ 3.479.881,54; 1.167 pedidos concluídos; ticket médio de R$ 2.981,90; 320 clientes únicos; taxa de cancelamento de 14,40%; e receita média de R$ 10.874,63 por cliente. As métricas de faturamento e clientes consideram pedidos concluídos; a taxa de cancelamento usa todos os pedidos.
+
+## Etapa 3: painel e conversa
+
+O [guia do aplicativo](app.md) descreve o painel de vendas e o chat. Na raiz do projeto, execute:
+
+```sh
+streamlit run app.py
+```
+
+Veja as capturas do [painel](prints/painel.png) e do [chat](prints/chat.png).
+
+## Etapa 4: validação
+
+O [guia de validação](validation.md) explica os testes de ferramentas e chat. Na raiz do projeto, execute a validação online com:
+
+```sh
+python scripts/validate_chat.py
+```

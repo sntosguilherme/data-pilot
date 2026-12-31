@@ -3,12 +3,14 @@
 from dataclasses import dataclass, field
 import json
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 from openai import OpenAI, APIError, APIConnectionError, APITimeoutError, APIStatusError, RateLimitError
 
 from src.tools import TOOLS, execute_tool
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 DEFAULT_OPENROUTER_MODEL = "openrouter/free"
 SYSTEM_PROMPT = (
@@ -28,7 +30,9 @@ class ChatResult:
 
 def load_openrouter_config():
     """Carrega chave e modelo configurados no ambiente ou no arquivo dotenv."""
-    load_dotenv()
+    # prioriza o ambiente e o arquivo local antes do arquivo do projeto
+    load_dotenv(Path.cwd() / ".env")
+    load_dotenv(PROJECT_ROOT / ".env")
     return os.getenv("OPENROUTER_API_KEY", ""), os.getenv("OPENROUTER_MODEL", "").strip() or DEFAULT_OPENROUTER_MODEL
 
 

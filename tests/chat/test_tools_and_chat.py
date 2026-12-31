@@ -67,7 +67,7 @@ def test_unknown_tool_and_category(registry):
 
 # isola a configuração e a criação do cliente sem acesso à rede
 def test_config_and_client(monkeypatch):
-    monkeypatch.setattr(chat, "load_dotenv", lambda: None)
+    monkeypatch.setattr(chat, "load_dotenv", lambda *args, **kwargs: None)
     monkeypatch.setenv("OPENROUTER_API_KEY", " chave ")
     monkeypatch.delenv("OPENROUTER_MODEL", raising=False)
     assert chat.load_openrouter_config() == (" chave ", "openrouter/free")
@@ -106,7 +106,7 @@ class FakeClient:
 
 @pytest.fixture(autouse=True)
 def no_dotenv(monkeypatch):
-    monkeypatch.setattr(chat, "load_dotenv", lambda: None)
+    monkeypatch.setattr(chat, "load_dotenv", lambda *args, **kwargs: None)
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     monkeypatch.delenv("OPENROUTER_MODEL", raising=False)
 
@@ -171,3 +171,17 @@ def test_partial_registry_imports_only_missing_helpers(monkeypatch, registry):
     result = execute_tool("get_total_orders", {"category": "inexistente"}, None, metric_registry=partial)
     assert result["available_categories"] == ["Moda"]
     assert imported == ["src.metrics"]
+
+
+def test_config_loads_project_env_from_other_directory(monkeypatch, tmp_path):
+    from dotenv import load_dotenv
+
+    monkeypatch.setattr(chat, "load_dotenv", load_dotenv)
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / ".env").write_text("OPENROUTER_API_KEY=teste-local\nOPENROUTER_MODEL=modelo-local\n", encoding="utf-8")
+    monkeypatch.setattr(chat, "PROJECT_ROOT", project)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.delenv("OPENROUTER_MODEL", raising=False)
+    assert chat.load_openrouter_config() == ("teste-local", "modelo-local")
