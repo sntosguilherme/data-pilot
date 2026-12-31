@@ -63,3 +63,9 @@ def test_figures():
     assert len(empty.data) == 0
     assert "Nenhuma receita" in empty.layout.annotations[0].text
     assert ALL_CATEGORIES_LABEL in empty.layout.title.text
+
+
+def test_dataset_default_paths_work_outside_project(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    result = ensure_clean_dataset()
+    assert_frame_equal(result, load_clean_sales(ROOT / "data/processed/sales_clean.csv"))
